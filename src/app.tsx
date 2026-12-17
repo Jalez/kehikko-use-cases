@@ -97,9 +97,14 @@ function Reading({ reading, space, point }: { reading: Reading; space: SpaceLike
         {view && !any && !unlinked.length ? <Nothing atRoot={atRoot} /> : null}
         {view && any ? <Space reading={reading} node={view} space={space} point={point} top /> : null}
         {unlinked.length ? (
-          <Group title="Linked to no space">
-            <p className="text-muted-foreground text-xs">To show a feature in its space, write the tag @space: and the space’s id on the line above it.</p>
-            {unlinked.map((block) => <FeatureBlock key={block.path} reading={reading} block={block} point={point} />)}
+          <Group title="Not linked to a space">
+            <p className="text-muted-foreground text-xs">To show a feature in its space, name its file or folder after the space, or write the tag @space: and the space’s id on the line above it.</p>
+            {unlinked.map((block) => (
+              <div key={block.path} className="min-w-0">
+                <FeatureBlock reading={reading} block={block} point={point} />
+                {block.why ? <p className="text-muted-foreground pl-5 text-xs break-words">{block.path}: {block.why}</p> : null}
+              </div>
+            ))}
           </Group>
         ) : null}
         {reading.problems.length ? (
@@ -127,7 +132,10 @@ function Reading({ reading, space, point }: { reading: Reading; space: SpaceLike
           </Group>
         ) : null}
       </div>
-      <footer className="text-muted-foreground border-t px-3 py-1.5 text-xs">From {copySaid(reading.copy)}</footer>
+      <footer className="text-muted-foreground border-t px-3 py-1.5 text-xs">
+        <p>From {copySaid(reading.copy)}</p>
+        {reading.convention ? <p>{reading.convention}</p> : null}
+      </footer>
     </>
   )
 }
@@ -139,7 +147,7 @@ function Nothing({ atRoot }: { atRoot: boolean }) {
       <p className="text-xs">
         {atRoot
           ? 'They are read from the .feature files of the project. Ask your agent to write some.'
-          : 'Ask your agent to write some, or write the tag @space: and this space’s id above a Feature your project has.'}
+          : 'Ask your agent to write some. If your project has some, name the file or its folder after this space, or write the tag @space: and this space’s id above the Feature.'}
       </p>
     </div>
   )

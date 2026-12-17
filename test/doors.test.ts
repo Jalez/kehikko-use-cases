@@ -96,8 +96,18 @@ describe('read_features', () => {
     expect(text).toContain('features/broken.feature:1:')
   })
 
-  test('at Root, also what is linked to no space', async () => {
-    expect((await read({ project: dir, space: '/' })).text).toContain("## Linked to no space\nFeature: Export — features/other.feature:1")
+  test('at Root, also what is not linked to a space', async () => {
+    expect((await read({ project: dir, space: '/' })).text).toContain("## Not linked to a space\nFeature: Export — features/other.feature:1")
+  })
+
+  test('says how files without a tag were linked, and why one is not', async () => {
+    const { saidFeatures } = await import('../say.ts')
+    const { readUseCases } = await import('../read.ts')
+    const other = repository({ 'x/login.feature': 'Feature: One\n', 'shop/login.feature': 'Feature: Two\n' })
+    const { reading } = await readUseCases(other, { tree: treeAnswer({ auth: { login: {} }, shop: {} }).tree, worktree: null })
+    const said = saidFeatures(reading, [])
+    expect(said).toContain('They follow no one pattern.')
+    expect(said).toContain('## Not linked to a space\nIt fits more than one space: Auth › Login by its file name, Shop by its folder.\nFeature: Two')
   })
 
   test('one scenario by its name, and a space with none, each in a sentence', async () => {

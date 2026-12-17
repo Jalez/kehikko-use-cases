@@ -33,6 +33,7 @@ function blockLines(reading: Reading, block: Block, whole: boolean, only: string
   const held = block.scenarios.filter((one) => only === null || feature.scenarios[one.index]!.name === only)
   if (only !== null && held.length === 0) return []
   return [
+    ...(block.why ? [block.why] : []),
     `Feature: ${feature.name} — ${block.path}:${feature.line}${block.own ? '' : ' (the file also has scenarios of other spaces, or of none)'}`,
     ...(whole && feature.description ? feature.description.split('\n').map((line) => `  ${line}`) : []),
     ...(whole && feature.background.length ? ['  Background:', ...stepLines(feature.background, '    ')] : []),
@@ -53,7 +54,7 @@ export function saidFeatures(reading: Reading, ids: readonly string[], scenario:
       return blocks.length ? [`## ${nameOf(node)}`, ...blocks] : []
     })
     const loose = ids.length ? [] : reading.unlinked.flatMap((block) => blockLines(reading, block, whole, scenario))
-    return [...spaces, ...(loose.length ? ['## Linked to no space', ...loose] : [])]
+    return [...spaces, ...(loose.length ? ['## Not linked to a space', ...loose] : [])]
   }
   let body = lines(true)
   let shortened = false
@@ -66,6 +67,7 @@ export function saidFeatures(reading: Reading, ids: readonly string[], scenario:
   if (text.length > ANSWER_MAX) text = `${text.slice(0, text.lastIndexOf('\n', ANSWER_MAX))}\nMore is not shown. Ask about one sub-space with \`space\`.`
   return [
     `Files are read from ${copySaid(reading.copy)}. This does not say which scenarios a test covers.`,
+    ...(reading.convention ? [reading.convention] : []),
     ...(shortened ? ['Too long to give in full, so these are the names. Give `scenario` (its exact name) for one in full.'] : []),
     text,
     ...(reading.settingsProblem ? [reading.settingsProblem] : []),

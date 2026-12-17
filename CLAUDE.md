@@ -12,6 +12,7 @@ what follows is how THIS repository is built, and the rules a change here keeps.
 | `manifest.ts` | Who the module is, and its settings. `DECLARED`; the version is package.json's. |
 | `find.ts` | Which `.feature` files a project has, and which copy of them to read: the space's worktree, the project folder, the base branch. |
 | `gherkin.ts`, `link.ts` | One file's text to data, and which spaces its scenarios belong to. Pure. |
+| `place.ts` | Which space a file without a tag belongs to, from the project's own folders, names and titles. Pure. |
 | `store.ts` | What this module keeps under `.kehikot/`: the settings, and a space's default file. |
 | `read.ts`, `say.ts` | One reading of a project, and that reading as the MCP door says it. |
 | `live.ts` | Tells the page a feature file changed. |
@@ -30,6 +31,9 @@ what follows is how THIS repository is built, and the rules a change here keeps.
   project is read. Say which copy was read.
 - **Never say more than a file shows.** A file that does not parse is named with its line. A
   tag that names no space is listed. Nothing lists the spaces that have no use cases.
+- **Never guess a space.** A tag wins. Without one, a file is linked only when its names lead to one space, or the
+  pattern the project's other files follow does. No rule is for one project's layout: a new one comes with a made-up
+  project in `test/layouts.test.ts`, and the one with no logic must still link nothing.
 - **Storage.** What this module keeps lives only under `.kehikot/`, built with the
   protocol's `moduleDir`/`moduleFile` in `store.ts`. `test/storage-boundary.test.ts`
   and Kehikot's `check:storage` both fail on anything else.

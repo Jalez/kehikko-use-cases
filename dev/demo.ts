@@ -55,6 +55,9 @@ Feature: Passkeys
     When Sam removes one
     Then one is left
 `,
+  'features/account/profile.feature': 'Feature: My details\n  Scenario: A member changes their name\n    When Sam saves a new name\n    Then the start page greets Sam by it\n',
+  'features/search.feature': 'Feature: Finding things\n  Scenario: A word finds a product\n    When Sam looks for a lamp\n    Then Sam sees lamps\n',
+  'features/search/checkout.feature': 'Feature: Buying from the results\n  Scenario: One press buys\n    When Sam presses Buy beside a lamp\n    Then the lamp is in the basket\n',
   'features/unfinished.feature': 'Feature: Unfinished\n  Scenario: One\n    Given a step\n    and a line that is not one\n',
   '.kehikot/spaces/checkout/modules/use-cases/use-cases.feature': 'Feature: Paying\n  Scenario: A member pays by card\n    Given a full basket\n    When Sam pays\n    Then Sam gets a receipt\n',
 }

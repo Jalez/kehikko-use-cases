@@ -72,16 +72,27 @@ describe('the page', () => {
   test('Root shows every space, then what is linked to none and the tags that name none', async () => {
     const files = { ...FILES, 'c.feature': '@space:gone\nFeature: Lost\n' }
     render(<Screen host={host([])} api={api(reading(files))} />)
-    await waitFor(() => screen.getByText('Linked to no space'))
+    await waitFor(() => screen.getByText('Not linked to a space'))
     expect(screen.getByRole('button', { name: /^Auth/ }).textContent).toContain('4 scenarios')
     expect(screen.getByText('Lost')).toBeDefined()
     expect(screen.getByText('Tags that name no space')).toBeDefined()
   })
 
+  test('the foot says how files without a tag were linked, and a file that fits two spaces says why it is not', async () => {
+    const files = { 'x/login.feature': 'Feature: One\n', 'shop/admin.feature': 'Feature: Two\n' }
+    render(<Screen host={host([])} api={api(reading(files))} />)
+    await waitFor(() => screen.getByText('Files are linked to spaces where a folder, a file name or a title is the space’s name. They follow no one pattern.'))
+    expect(screen.getByText('shop/admin.feature: It fits more than one space: Auth › Admin by its file name, Shop by its folder.')).toBeDefined()
+    cleanup()
+    render(<Screen host={host()} api={api(reading(FILES))} />)
+    await waitFor(() => screen.getByText('Signing in'))
+    expect(screen.queryByText(/Files are linked/)).toBeNull()
+  })
+
   test('a space with none says so, and names no other space', async () => {
     render(<Screen host={host(['shop'])} api={api(reading(FILES))} />)
     await waitFor(() => screen.getByText('No use cases for this space.'))
-    expect(screen.queryByText('Linked to no space')).toBeNull()
+    expect(screen.queryByText('Not linked to a space')).toBeNull()
   })
 
   test('a file that does not parse is named with its line; the others still show', async () => {
