@@ -1,0 +1,27 @@
+# Release this module. A merge to main whose package.json version is newer
+# than the latest vX.Y.Z tag, with notes/<version>.md, is tagged and published
+# in the same run; nobody tags by hand. A vX.Y.Z tag pushed by the owner is
+# still released. The steps are shared by every module and live in
+# Jalez/kehikko-desktop (module-release.yml); see CLAUDE.md, "Releasing".
+name: release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    # Not the push that creates main. A repository made from the template
+    # starts with the template's own commit, whose version is not this
+    # module's first release: tagging it would leave the first real merge at
+    # that version "already tagged" and never released.
+    if: ${{ !github.event.created }}
+    uses: Jalez/kehikko-desktop/.github/workflows/module-release.yml@main
+    secrets:
+      FEED_APP_CLIENT_ID: ${{ secrets.FEED_APP_CLIENT_ID }}
+      FEED_APP_PRIVATE_KEY: ${{ secrets.FEED_APP_PRIVATE_KEY }}
