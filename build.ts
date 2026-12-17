@@ -10,5 +10,5 @@ import { buildModule } from 'kehikot-module-protocol/build'
  * `index.html` for the build and taken away after. An edited checkout's build is not stamped, and
  * `run.sh` keeps Vite for it.
  */
-const built = await buildModule({ dir: import.meta.dirname, page: { title: 'Example' } })
+const built = await buildModule({ dir: import.meta.dirname, page: { title: 'Use Cases' } })
 if (!built.stamped) process.exitCode = 2

@@ -4,7 +4,6 @@ import { fileURLToPath } from 'node:url'
 
 import { originFor, registerAt } from 'kehikot-module-protocol/serve'
 
-import { unrenamed } from './dev/template.ts'
 import { ID, PREFERRED_PORT } from './manifest.ts'
 
 /**
@@ -17,13 +16,6 @@ import { ID, PREFERRED_PORT } from './manifest.ts'
  * keeps the address in the file true on every start. `dir` is this file's own
  * directory, so it works from anywhere and from any clone.
  */
-/* A template that was never renamed would put "Example" on somebody's canvas, under an id every
-   other unrenamed copy shares: whichever registered last would take the others' place. */
-if (unrenamed(ID)) {
-  console.error(`Not registered: this is still the template (${ID}). Name the module first: bun run rename <name>`)
-  process.exit(1)
-}
-
 const port = Number(process.env.PORT ?? PREFERRED_PORT)
 const written = registerAt({
   id: ID,
