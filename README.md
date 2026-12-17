@@ -5,7 +5,7 @@ Shows the use cases of the space you are in, written in Gherkin and easy to read
 move or be renamed, and a space without use cases shows nothing to fix.
 
 - **The space's own file first**, then scenarios in other files that name the space, then its
-  sub-spaces. Root shows everything, and at the end the features linked to no space.
+  sub-spaces. Root shows everything, and at the end the features not linked to a space, with why.
 - **Steps read as sentences.** Backgrounds, rules, outlines with their examples, tables, doc strings and
   other languages (`# language: fi`) are shown as the file has them.
 - **One press to the file.** Pressing a scenario's file and line points the canvas at it.
@@ -14,6 +14,19 @@ move or be renamed, and a space without use cases shows nothing to fix.
 It does not yet say which scenarios a test covers; that comes next ([docs/design.md](docs/design.md)).
 
 ## Linking a feature to a space
+
+Most projects need to do nothing: a file goes to the space its own names lead to.
+
+- **A folder or the file** is named after the space, by its name or its id, at any depth: `features/auth/login.feature`,
+  `tests/login/a.feature`, `auth.login.feature`. Capitals, dashes, underscores, spaces and accents make no difference.
+- **The title** of the Feature is the space's name. The title of a Rule links the scenarios under it.
+- **The pattern the project follows** is learned from the files that fit, and used for the rest: in a project whose
+  folders are its spaces, the folder decides. Words beside every name, as in `uc-login.feature`, are learned too. The foot of the page
+  says which pattern it found.
+
+A file that fits two spaces is not guessed at. It is at the end of Root, under **Not linked to a space**, with the spaces it fits.
+
+**A tag always wins**, and links what no name does:
 
 | Write | Where | For |
 |---|---|---|

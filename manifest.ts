@@ -41,7 +41,7 @@ export const DECLARED: Manifest = manifestSchema.parse({
   guidance:
     'This canvas has Use Cases on it: what this space is for, as Gherkin scenarios in the project\'s .feature files. '
     + 'Read them with `read_features` before you change how the space behaves, and keep them true when you do. '
-    + 'Link a Feature to a space with the tag @space:<path of ids>, on the line above it.',
+    + 'A file is linked to the space its folder, file name or title is named after; the tag @space:<path of ids> on the line above a Feature links it to any space, and wins.',
   entry: '/app',
   modes: [{ id: 'use-cases', label: 'Use Cases', scope: 'epic' }],
   mcp: {

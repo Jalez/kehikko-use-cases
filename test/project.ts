@@ -50,5 +50,9 @@ const nodes = (shape: Shape): unknown[] => Object.entries(shape).map(([id, under
 export const treeAnswer = (shape: Shape) => spacesTreeResult.parse({ tree: nodes(shape), holds: [] })
 export const tree = (shape: Shape): SpaceNode[] => treeAnswer(shape).tree
 
+/** A space with a name of its own, for `spacesTreeResult`. */
+export const space = (id: string, name: string, ...children: unknown[]): unknown => ({ id, name, children })
+export const named = (...spaces: unknown[]): SpaceNode[] => spacesTreeResult.parse({ tree: spaces, holds: [] }).tree
+
 /** What says a project keeps its data in the tree of spaces: Root's record, as the host writes it. */
 export const ON_TREE = { '.kehikot/modules/host/space.json': '{}' }

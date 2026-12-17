@@ -1,6 +1,6 @@
 {
   "name": "kehikko-use-cases",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "A Kehikot module that shows the use cases of the space you are in, written in Gherkin.",

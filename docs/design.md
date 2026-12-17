@@ -1,6 +1,6 @@
 # Use Cases: a module that shows a space's scenarios
 
-Status: accepted 2026-12-17. Step 1 of "In what order" is built; covered or not, results and proposals are not.
+Status: accepted 2026-12-17. Step 1 of "In what order" is built, and linking without a tag; covered or not, results and proposals are not.
 
 ## In short
 
@@ -64,7 +64,7 @@ From the folder of this space · results from 14:02 today
 - **The space's own file comes first**, open. Scenarios in other files that name this space follow, grouped by their
   Feature, with that Feature's Background one press away.
 - **A space shows its sub-spaces too**, nested and folded, through the protocol's subtree helpers. Root shows
-  everything, and at its end the features linked to no space.
+  everything, and at its end the features not linked to a space.
 - Steps read as sentences, with keywords in a quiet column. Outlines show their examples as a table. Rules, doc
   strings, data tables and other languages (`# language: fi`) are shown as the file has them.
 - Every mark has a word beside its sign, never colour alone.
@@ -116,6 +116,7 @@ The module keeps no copy. It watches the files while a page shows them and tells
 | `@journey:<space>/<step>` | in the file | projects that already tag this way; the step is shown beside the scenario |
 | a saved link | in the module's own data, in the space's folder | files that should not carry space ids, such as a public repository's |
 | the Kehikot default file | its folder | a space with no file in the project |
+| the project's own names | its folders, file name and titles | every project whose files are placed with some logic |
 
 - `<id>` is the path of ids (`auth/login`), or one id when it names exactly one space. Moving a space keeps its id, so
   a bare id survives a move. An id that names two spaces, or none, is listed at Root with the reason.
@@ -125,6 +126,35 @@ The module keeps no copy. It watches the files while a page shows them and tells
 - A saved link is a file, or a tag such as `@UC-SPACE-*`. The person makes one with "Link a feature file" on the page.
 - **The space's own file** is the one whose Feature is linked to it: first by tag, then by a saved link, then the
   default file. When there are several, all are shown, in path order.
+
+### Without a tag
+
+The person: "As long as there's logic behind how files are placed, we should be able to find the gherkin files." So a
+file with no tag goes where its own names lead (`place.ts`):
+
+1. **What can name a space**: each folder, the file name (and each part of it between dots), the title of the Feature.
+   It has to be the whole name: the space's name or id, alone or with its parents (`auth-login`). Case, accents, spaces, dashes,
+   underscores and a number in front do not count. A name that only contains a space's name links nothing.
+2. **Folders that say nothing**: those named for the tests in them, such as `features`, and the outermost folder when it
+   holds every file. It does count when the files in it are named after its own sub-spaces.
+3. **The most exact space wins**: of a space and one under it, the one under it. When two spaces share a name, the
+   parent's name elsewhere in the path or title says which.
+4. **The project's pattern** is what more than half of the linked files do, and at least three: the path follows the tree of
+   spaces, the folder is the space, the file name is, or the title is. Tagged files count, for or against. The foot
+   says the pattern with its count. It does two things:
+   - a file that fits two spaces goes to the one the pattern names, when it names one;
+   - where paths follow the tree, a file named after a space but in some other folder is not linked.
+5. **Words beside the name** (`uc-login`, `login-page`) are learned when they stand beside the names of three spaces or more, and in
+   more than half of the names that have those words.
+6. **A Rule's title** links its scenarios, by its whole name only. In a file that has a space, only to a space under that one.
+7. **Otherwise nothing is linked.** A file that fits two spaces is at Root under "Not linked to a space", with each space and what
+   fits it. One that fits none is there without a reason.
+
+A tag that is meant to name a space and does not is never replaced by a name: it is listed, as before. A scenario's own
+tag takes that scenario out of what its file's names say.
+
+**Its limits.** Names are compared, not meanings: a space called Sign in and a folder `login` are not linked. A project with all its
+files in one outermost folder named after a space needs a tag, since that folder cannot be told from `docs/`.
 
 ## Covered or not
 
@@ -187,6 +217,7 @@ From `Jalez/kehikko-module-template`, on the current protocol.
 |---|---|
 | `find.ts` | project and checkout to a list of files, and which rule found them |
 | `gherkin.ts` | text to features, or a parse problem |
+| `place.ts` | a file's folders, name and titles to the space they lead to, and the pattern the project follows |
 | `link.ts` | features, saved links and the tree of spaces to what each space holds |
 | `results.ts` | report files to results |
 | `covered.ts` | a scenario, the runner and the results to covered or not, and why |
@@ -215,7 +246,10 @@ Neither side waits for the other. Until those files exist, this module is built 
 - **Ask the runner for its list of tests** (`--list`). Exact, but it runs the project's code to draw a page, and it is
   slow.
 
-Chosen: read the project's files where they are, and accept a link from a tag, a saved link or the folder.
+- **Link a file by any word it shares with a space**, or let a model decide. More files linked, but some wrongly, and a wrong
+  link hides a use case where nobody looks for it.
+
+Chosen: read the project's files where they are, and accept a link from a tag, a saved link, or the project's own names.
 
 ## In what order
 
@@ -235,7 +269,7 @@ Chosen: read the project's files where they are, and accept a link from a tag, a
 
 - A real project with `.feature` files reads as described here: 38 files and 94 scenarios of 16 spaces, from its base
   branch, in 0.2 s.
-- Saved links and "Link a feature file" are step 3; until then a file is linked by a tag or its folder. A page with
+- Saved links and "Link a feature file" are step 3; until then a file is linked by a tag or its names. A page with
   nothing to show names the tag instead.
 - A space's file in `.kehikot/` is always read from the project folder, whichever copy the other files are from.
 - **Not checked yet**: the report formats under "Covered or not" are written from knowledge of the tools, not from real
