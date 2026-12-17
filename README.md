@@ -1,68 +1,65 @@
-# Example — a Kehikot module
+# Use Cases — a Kehikot module
 
-<!-- One paragraph: what a person gets from this module, in their words. Rewrite it when you make the module yours. -->
-Short notes about the epic you are working on, kept with the project and filed
-under the parts of the epic you had picked when you wrote them.
+Shows the use cases of the space you are in, written in Gherkin and easy to read. It reads the
+`.feature` files your project already has, in any project, and sorts them by space. Nothing has to
+move or be renamed, and a space without use cases shows nothing to fix.
 
-- **Follows the parts you pick.** Pick parts in Kehikot's bar and Example shows
-  only the notes written under them; with none picked, the whole epic.
-- **Open notes wait in your Inbox.** Each open note of the epic is in Kehikot's
-  Inbox until you tick it off.
-- **View › Open notes / All notes.** One switch in the container's header.
-- **Agents read, you write.** An agent on the kehikko reads the notes with
-  `list_notes`; adding, finishing and removing are yours.
+- **The space's own file first**, then scenarios in other files that name the space, then its
+  sub-spaces. Root shows everything, and at the end the features linked to no space.
+- **Steps read as sentences.** Backgrounds, rules, outlines with their examples, tables, doc strings and
+  other languages (`# language: fi`) are shown as the file has them.
+- **One press to the file.** Pressing a scenario's file and line points the canvas at it.
+- **Agents read them too**, with `read_features`.
+
+It does not yet say which scenarios a test covers; that comes next ([docs/design.md](docs/design.md)).
+
+## Linking a feature to a space
+
+| Write | Where | For |
+|---|---|---|
+| `@space:auth/login` | on the line above a Feature, a Rule or a Scenario | that space; `@space:login` is enough when only one space has the id, and `@space:/` is Root |
+| `@journey:auth/recover` | the same | the space `auth`, with the step `recover` shown beside the scenario |
+| nothing | `modules/use-cases/use-cases.feature` in the space's folder under `.kehikot/` | a space with no file in the project |
+
+A Feature tagged with a space is that space's own file. One file can hold scenarios of several spaces.
+
+## Which files it reads
+
+The first of these that gives files:
+
+1. the setting **Feature files**, in Kehikot's settings for the module: paths or patterns such as
+   `docs/features/**/*.feature`;
+2. what the config of cucumber or playwright-bdd names. It is read as text and never run, so a value
+   built from a variable is skipped;
+3. every `.feature` file git knows, committed or not, ignored ones left out. Outside git: `features/` and
+   `tests/features/`.
+
+It reads them from the space's own worktree when Kehikot made one, else from the project folder, else from
+the base branch as git has it. The foot of the page says which.
 
 ## Skills
 
-<!-- One bullet per skill: what typing it does. Only a person runs a skill. -->
-- **`/example`**: an agent reads the notes of this epic and tells you which are
-  still open. Offered in Kehikot's Settings › Skills like any module's.
+- **`/use-cases`**: an agent compares this space's use cases with the code and tells you which are
+  missing or out of date. It changes no file until you say so.
 
 ## Data
 
-<!-- Every file this module keeps, and where. Only ever under .kehikot/. -->
-- `notes.json` in each space's `modules/example/` — the notes written in that
-  space, with the epic and parts each was written under; Root's in
-  `<project>/.kehikot/modules/example/`, with `moved.json` (what moved in from
-  the flat file).
-- `<project>/.kehikot/example/notes.json` — every note, before the project moved
-  to the tree of spaces; kept after the move, untouched, for the person to remove.
+- `<project>/.kehikot/modules/use-cases/settings.json`: the setting above.
+- `modules/use-cases/use-cases.feature` in a space's folder under `.kehikot/`: that space's use cases, when you
+  or an agent wrote them there. Most projects do not commit `.kehikot/`, so tests run elsewhere do not see it.
 
 ## Try it
 
-1. `bun install`, then `bun run stub`: the module, framed the way Kehikot frames
-   it, with a project, an epic and three parts to pick.
-2. Push the repository to GitHub, then in Kehikot: the modules list › **Install
-   from repository…** › `owner/repo`. Kehikot reads it with your own `gh`,
-   installs its newest release (or `main`, before the first), and starts it.
+1. `bun install`, then `bun run stub`: the module, framed the way Kehikot frames it, with a small project.
+2. In Kehikot: the modules list › **Install from repository…** › `Jalez/kehikko-use-cases`.
 
 ## Development
 
 ```
-bun test               # the manifest, the doors, the store, the storage boundary, the header, the Inbox, the page
+bun test
 bun run typecheck
 bun run stub           # look at it, framed, without Kehikot
 ```
 
-If the module needs a newer Kehikot than someone has, or is too old for theirs,
-Kehikot says so in the module's container, with the button that updates the right
-one. It works this out from the manifest, so there is nothing to write for it
-([Whether a module and a host fit](https://github.com/Jalez/kehikko-protocol/blob/main/docs/fit.md)).
-
 How it is built and released, and the rules a change keeps: [CLAUDE.md](CLAUDE.md).
 The whole guide: [Building a module](https://github.com/Jalez/kehikko-protocol/blob/main/docs/building-a-module.md).
-
-## Starting a module from this template
-
-This repository is a GitHub template. Make yours with
-`gh repo create <owner>/kehikko-<name> --template Jalez/kehikko-module-template --private --clone`
-(or `--public`), then, inside it:
-
-```
-bun install
-bun run rename <name>      # the id, the name, the data folder, the skill and a free port
-bun install && bun test
-```
-
-Or type `/kehikot-module` in Claude Code: Kehikot's own skill asks what the
-module is for, writes a one-page design with you, and builds it from here.

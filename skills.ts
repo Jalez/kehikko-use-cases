@@ -21,8 +21,8 @@ import { PREFERRED_PORT } from './manifest.ts'
  * origin, shows it, and installs it on the person's press (or keeps it installed
  * when they chose that in Settings). This module installs nothing itself.
  *
- * Name every skill after the module (`example`, `example-<verb>`), so a person
- * can tell from `/example…` whose it is.
+ * Name every skill after the module (`use-cases`, `use-cases-<verb>`), so a person
+ * can tell from `/use-cases…` whose it is.
  */
 
 export const PLUGIN_DIR = join(import.meta.dirname, 'plugin')
@@ -31,8 +31,8 @@ export const VERSION_SLOT = '{{version}}'
 
 export const OFFERED = [
   {
-    name: 'example',
-    summary: 'Type /example: an agent reads the notes kept about this epic and tells you which are still open.',
+    name: 'use-cases',
+    summary: 'Type /use-cases: an agent reads this space’s use cases against the code and tells you which are missing or out of date.',
   },
 ] as const
 

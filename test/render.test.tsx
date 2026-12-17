@@ -1,100 +1,129 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
-import type { EpicPart } from 'kehikot-module-protocol'
+import { contextSchema, type Passage } from 'kehikot-module-protocol'
 
+import { link } from '../link.ts'
+import { parseFeature } from '../gherkin.ts'
+import type { Reading } from '../read.ts'
 import { Screen } from '../src/app.tsx'
 import type { Api } from '../src/wire/api.ts'
 import type { Host } from '../src/wire/use-kehikot.ts'
-import type { Edit, Note } from '../store.ts'
+import { tree } from './project.ts'
 
 afterEach(cleanup)
 
-const parts: EpicPart[] = [
-  { id: 'design', heading: 'Design', refs: [], picked: false },
-  { id: 'build', heading: 'Build', refs: [], picked: false },
-]
+const at = (ids: string[], picked: string[] = []) =>
+  contextSchema.parse({ projectPath: '/work/shop', space: ids.length ? { id: ids.at(-1), name: ids.at(-1), path: ids.map((id) => ({ id, name: id })), picked } : null })
 
-function host(over: Partial<Host> = {}): Host {
+function host(ids: string[] = ['auth'], over: Partial<Host> = {}): Host {
+  return { where: 'hosted', projectPath: '/work/shop', context: at(ids), visible: true, point: () => {}, ...over }
+}
+
+function reading(files: Record<string, string>, over: Partial<Reading> = {}): Reading {
+  const spaces = tree({ auth: { login: {}, admin: {} }, shop: {} })
+  const features = Object.fromEntries(Object.entries(files).map(([path, text]) => {
+    const parsed = parseFeature(text)
+    if (!parsed.ok || !parsed.feature) throw new Error(path)
+    return [path, parsed.feature]
+  }))
   return {
-    where: 'hosted',
-    project: 'Thesis',
-    projectPath: '/work/thesis',
-    epic: 'launch',
-    parts,
-    picked: [],
-    theme: 'light',
-    header: () => {},
-    activity: () => {},
-    context: null,
+    tree: spaces, root: '/work/shop', copy: { kind: 'project', dir: '/work/shop', ref: null }, rule: 'git', features, defaults: [], problems: [], settingsProblem: null,
+    ...link(Object.entries(features).map(([path, feature]) => ({ path, feature, home: null })), spaces),
     ...over,
   }
 }
+const api = (one: Reading): Api => ({ read: () => Promise.resolve(one), follow: () => () => {} })
 
-const note = (id: string, text: string, notePart: string[] = [], done = false): Note => ({ id, text, epic: 'launch', parts: notePart, done, at: '2026-10-01T10:00:00Z' })
-
-function fakeApi(notes: Note[], edits: Edit[] = []): Api {
-  return { read: () => Promise.resolve(notes), edit: (_, one) => (edits.push(one), Promise.resolve(notes)) }
+const FILES = {
+  'a.feature': '@space:auth\nFeature: Signing in\n  Scenario: With <b>a</b> password\n    Given Sam has an account\n  @journey:auth/reset\n  Scenario: Reset\n    Given x\n',
+  'b.feature': 'Feature: Export\n  @space:login\n  Scenario: Below\n    Given x\n  @space:auth\n  Scenario: Beside\n    Given x\n  Scenario: Nowhere\n    Given x\n',
 }
+const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
 
-describe('the screen', () => {
-  test('says where the host put it: project, epic, and "the whole epic" when no part is picked', async () => {
-    render(<Screen host={host()} api={fakeApi([])} />)
-    expect(screen.getByTestId('project').textContent).toBe('Thesis')
-    expect(screen.getByTestId('epic').textContent).toBe('launch')
-    expect(screen.getByTestId('parts').textContent).toBe('the whole epic')
-    await waitFor(() => screen.getByText('No open notes.'))
+describe('the page', () => {
+  test('opens the space\'s own file; a scenario\'s steps are one press away, drawn as text', async () => {
+    render(<Screen host={host()} api={api(reading(FILES))} />)
+    await waitFor(() => screen.getByText('With <b>a</b> password'))
+    expect(screen.queryByText('Sam has an account')).toBeNull()
+    press(/password/)
+    expect(screen.getByText('Sam has an account')).toBeDefined()
+    expect(screen.getByRole('button', { name: /^Reset/ }).textContent).toContain('reset')
+    expect(screen.getByText('From the project folder')).toBeDefined()
   })
 
-  test('narrows to the picked parts, and says so when the pick leaves nothing', async () => {
-    const picked = parts.map((one) => ({ ...one, picked: one.id === 'build' }))
-    render(<Screen host={host({ parts: picked, picked: ['Build'] })} api={fakeApi([note('a', 'In design', ['design']), note('b', 'Everywhere')])} />)
-    await waitFor(() => screen.getByText('Everywhere'))
-    expect(screen.queryByText('In design')).toBeNull()
-    cleanup()
-    render(<Screen host={host({ parts: picked, picked: ['Build'] })} api={fakeApi([note('a', 'In design', ['design'])])} />)
-    await waitFor(() => screen.getByText('No note is in the picked part.'))
+  test('other files follow, and sub-spaces are folded with what they hold', async () => {
+    render(<Screen host={host()} api={api(reading(FILES))} />)
+    await waitFor(() => screen.getByText('Also in other files'))
+    expect(screen.queryByText('Beside')).toBeNull()
+    press(/^Export/)
+    expect(screen.getByText('Beside')).toBeDefined()
+    expect(screen.queryByText('Below')).toBeNull()
+    expect(screen.getByRole('button', { name: /^Login/ }).textContent).toContain('1 scenario')
+    expect(screen.queryByText('Admin')).toBeNull()
   })
 
-  test('a note is drawn as text, never as markup', async () => {
-    render(<Screen host={host()} api={fakeApi([note('a', '<b>bold</b>')])} />)
-    await waitFor(() => screen.getByText('<b>bold</b>'))
+  test('with sub-spaces picked, only those', async () => {
+    render(<Screen host={host([], { context: at(['auth'], ['login']) })} api={api(reading(FILES))} />)
+    await waitFor(() => screen.getByRole('button', { name: /^Login/ }))
+    expect(screen.queryByText('Signing in')).toBeNull()
   })
 
-  test('a new note is filed under the parts picked when it was written', async () => {
-    const edits: Edit[] = []
-    const picked = parts.map((one) => ({ ...one, picked: one.id === 'design' }))
-    render(<Screen host={host({ parts: picked, picked: ['Design'] })} api={fakeApi([], edits)} />)
-    await waitFor(() => screen.getByLabelText('A new note'))
-    fireEvent.change(screen.getByLabelText('A new note'), { target: { value: 'Pick a colour' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
-    await waitFor(() => expect(edits).toEqual([{ op: 'add', text: 'Pick a colour', epic: 'launch', parts: ['design'] }]))
+  test('Root shows every space, then what is linked to none and the tags that name none', async () => {
+    const files = { ...FILES, 'c.feature': '@space:gone\nFeature: Lost\n' }
+    render(<Screen host={host([])} api={api(reading(files))} />)
+    await waitFor(() => screen.getByText('Linked to no space'))
+    expect(screen.getByRole('button', { name: /^Auth/ }).textContent).toContain('4 scenarios')
+    expect(screen.getByText('Lost')).toBeDefined()
+    expect(screen.getByText('Tags that name no space')).toBeDefined()
   })
 
-  test('the open notes are reported to the Inbox, whole', async () => {
-    const reported: unknown[][] = []
-    render(<Screen host={host({ activity: (items) => reported.push(items) })} api={fakeApi([note('a', 'Open'), note('b', 'Done', [], true)])} />)
-    await waitFor(() => expect(reported.at(-1)?.length).toBe(1))
+  test('a space with none says so, and names no other space', async () => {
+    render(<Screen host={host(['shop'])} api={api(reading(FILES))} />)
+    await waitFor(() => screen.getByText('No use cases for this space.'))
+    expect(screen.queryByText('Linked to no space')).toBeNull()
   })
 
-  test('each not-ready moment is the shared cover, with nothing to save into', () => {
-    const none = { projectPath: null, project: null, epic: null }
+  test('a file that does not parse is named with its line; the others still show', async () => {
+    render(<Screen host={host()} api={api(reading(FILES, { problems: [{ path: 'x.feature', line: 4, why: 'expected a step' }] }))} />)
+    await waitFor(() => screen.getByText('x.feature, line 4'))
+    expect(screen.getByText('Signing in')).toBeDefined()
+  })
+
+  test('pressing a scenario\'s file line points the canvas at it', async () => {
+    const pointed: (Passage | null)[] = []
+    render(<Screen host={host(['auth'], { point: (one) => void pointed.push(one) })} api={api(reading(FILES))} />)
+    await waitFor(() => screen.getByText('Reset'))
+    press(/^Reset/)
+    press('a.feature:6')
+    expect(pointed[0]).toMatchObject({ path: '/work/shop/a.feature', quoted: 'Scenario: Reset' })
+    const { from, to } = pointed[0]!
+    expect(Buffer.from(FILES['a.feature']).subarray(from!, to!).toString()).toBe('Scenario: Reset')
+  })
+
+  test('from a branch that is not checked out, the line is said and not pressed', async () => {
+    render(<Screen host={host()} api={api(reading(FILES, { copy: { kind: 'branch', dir: '/work/shop', ref: 'origin/main' } }))} />)
+    await waitFor(() => screen.getByText('Reset'))
+    press(/^Reset/)
+    expect(screen.getByText('a.feature:6').tagName).toBe('P')
+    expect(screen.getByText(/the branch origin\/main/)).toBeDefined()
+  })
+
+  test('a failed reading is said, and a space switched to never shows the last one\'s files', async () => {
+    const answers: Record<string, () => Promise<Reading>> = { auth: () => Promise.resolve(reading(FILES)), shop: () => Promise.reject(new Error('Kehikot is not answering.')) }
+    const one: Api = { read: (_, ids) => answers[ids.join('/')]!(), follow: () => () => {} }
+    const { rerender } = render(<Screen host={host()} api={one} />)
+    await waitFor(() => screen.getByText('Signing in'))
+    rerender(<Screen host={host(['shop'])} api={one} />)
+    expect(screen.queryByText('Signing in')).toBeNull()
+    await waitFor(() => screen.getByText('Kehikot is not answering.'))
+  })
+
+  test('each not-ready moment is the shared cover', () => {
     for (const [where, state] of [['listening', 'waiting'], ['unhosted', 'unhosted'], ['hosted', 'no-project']] as const) {
-      const { container } = render(<Screen host={host({ ...none, where })} api={fakeApi([])} />)
+      const { container } = render(<Screen host={host([], { where, projectPath: null, context: null })} api={api(reading({}))} />)
       expect(container.querySelector('[data-cover]')?.getAttribute('data-cover')).toBe(state)
-      expect(screen.queryByRole('button', { name: 'Add' })).toBeNull()
       cleanup()
     }
-  })
-
-  test('alone, or on a host that draws no header, the page draws its own header; else the host does', () => {
-    render(<Screen host={host({ where: 'unhosted' })} api={fakeApi([])} />)
-    expect(screen.getByRole('button', { name: /^Menu/ })).toBeDefined()
-    cleanup()
-    render(<Screen host={host({ drawsHeader: false })} api={fakeApi([])} />)
-    expect(screen.getByRole('button', { name: /^Menu/ })).toBeDefined()
-    cleanup()
-    render(<Screen host={host({ drawsHeader: true })} api={fakeApi([])} />)
-    expect(screen.queryByRole('button', { name: /^Menu/ })).toBeNull()
   })
 })
